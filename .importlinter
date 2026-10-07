@@ -1,0 +1,55 @@
+# ============================================================================
+# Architectural invariants, enforced by a linter instead of by code review.
+#
+# These contracts are the machine-checkable form of the invariant table in
+# Architecture v3.0. They are green from day one and must stay green: a pull
+# request that breaks one of these is breaking the architecture, not the build.
+#
+# Run with:  make arch     (or: poetry run lint-imports)
+# ============================================================================
+[importlinter]
+root_package = deciguard
+
+# ---------------------------------------------------------------------------
+# Dependencies point downward only.
+#   Plane 4 web  ->  Plane 3 gate  ->  Plane 2 core  ->  Plane 0 identity
+# Nothing lower may import anything higher.
+# ---------------------------------------------------------------------------
+[importlinter:contract:planes]
+name = Planes are layered and point downward only
+type = layers
+layers =
+    deciguard.web
+    deciguard.gate
+    deciguard.core
+    deciguard.identity
+
+# ---------------------------------------------------------------------------
+# I1 - The Hard Gate is the only module that reads the decision graph.
+# A second read path is a leak. This is the contract that makes that
+# structural rather than a habit.
+# ---------------------------------------------------------------------------
+[importlinter:contract:single-read-path]
+name = I1 - only the gate may read the decision graph
+type = forbidden
+source_modules =
+    deciguard.web
+    deciguard.capture
+    deciguard.identity
+forbidden_modules =
+    deciguard.core.graph
+
+# ---------------------------------------------------------------------------
+# I2 - Capture proposes, never commits.
+# The capture plane holds no reference to the write path or the read path.
+# Not "must not call" - cannot call. The commit is initiated by the
+# confirmation layer in Plane 4 once a human has signed.
+# ---------------------------------------------------------------------------
+[importlinter:contract:capture-cannot-commit]
+name = I2 - capture holds no write or read interface to the graph
+type = forbidden
+source_modules =
+    deciguard.capture
+forbidden_modules =
+    deciguard.core
+    deciguard.gate
