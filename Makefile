@@ -1,4 +1,4 @@
-.PHONY: help install up down logs test lint fmt types arch check clean
+.PHONY: help install up down logs test test-db migrate migration history lint fmt types arch check clean
 
 help:            ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -18,8 +18,25 @@ down:            ## Stop the stack
 logs:            ## Follow API logs
 	docker compose logs -f api
 
-test:            ## Run the test suite (includes the architecture contracts)
+test:            ## Run the test suite (db tests skip without a database)
 	poetry run pytest -q
+
+test-db:         ## Start Postgres, migrate, then run everything
+	docker compose up -d postgres
+	@until docker compose exec -T postgres pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
+	DATABASE_URL=postgresql://postgres:postgres@localhost:$${POSTGRES_HOST_PORT:-5433}/deciguard \
+		poetry run alembic upgrade head
+	DATABASE_URL=postgresql://postgres:postgres@localhost:$${POSTGRES_HOST_PORT:-5433}/deciguard \
+		poetry run pytest -q
+
+migrate:         ## Apply migrations to head
+	poetry run alembic upgrade head
+
+migration:       ## Create a new empty migration: make migration M="add x"
+	poetry run alembic revision -m "$(M)"
+
+history:         ## Show migration history
+	poetry run alembic history --verbose
 
 lint:            ## Lint
 	poetry run ruff check .

@@ -18,6 +18,9 @@ asyncpg = "^0.30"
 pydantic = "^2.9"
 pydantic-settings = "^2.6"
 structlog = "^24.4"
+alembic = "^1.14"
+sqlalchemy = "^2.0"
+psycopg = { version = "^3.2", extras = ["binary"] }
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.3"
@@ -60,4 +63,5 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 markers = [
     "security: invariant and leakage tests (must never be skipped in CI)",
+    "db: needs a live Postgres with migrations applied",
 ]

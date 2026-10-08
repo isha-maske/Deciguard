@@ -14,6 +14,24 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+
+    # The invariant tests assert that PostgreSQL REFUSES things. They need a
+    # real database, so CI always provides one and they never skip here.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: deciguard
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5433/deciguard
+
     steps:
       - uses: actions/checkout@v4
 
@@ -38,6 +56,14 @@ jobs:
 
       - name: Architecture contracts (I1, I2)
         run: poetry run lint-imports
+
+      - name: Migrations build the schema from empty
+        run: poetry run alembic upgrade head
+
+      - name: Migrations are reversible
+        run: |
+          poetry run alembic downgrade base
+          poetry run alembic upgrade head
 
       - name: Tests
         run: poetry run pytest -q

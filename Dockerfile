@@ -14,8 +14,10 @@ WORKDIR /app
 COPY pyproject.toml poetry.lock* ./
 RUN poetry install --no-root --no-interaction --no-ansi
 
+COPY README.md ./
 COPY src/ ./src/
-COPY .importlinter ./
+COPY alembic/ ./alembic/
+COPY alembic.ini .importlinter ./
 RUN poetry install --only-root --no-interaction --no-ansi
 
 EXPOSE 8080
