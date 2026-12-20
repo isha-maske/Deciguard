@@ -1,0 +1,19 @@
+{
+  "properties": {
+    "candidate": {
+      "additionalProperties": true,
+      "title": "Candidate",
+      "type": "object"
+    },
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "candidate",
+    "request_id"
+  ],
+  "title": "DecisionReviewOutput",
+  "type": "object"
+}

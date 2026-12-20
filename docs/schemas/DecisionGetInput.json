@@ -1,0 +1,21 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "decision_id": {
+      "format": "uuid",
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "team_id": {
+      "format": "uuid",
+      "title": "Team Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "team_id",
+    "decision_id"
+  ],
+  "title": "DecisionGetInput",
+  "type": "object"
+}

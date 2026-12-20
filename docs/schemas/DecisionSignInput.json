@@ -1,0 +1,20 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "allow_duplicate": {
+      "default": false,
+      "title": "Allow Duplicate",
+      "type": "boolean"
+    },
+    "candidate_id": {
+      "format": "uuid",
+      "title": "Candidate Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "candidate_id"
+  ],
+  "title": "DecisionSignInput",
+  "type": "object"
+}

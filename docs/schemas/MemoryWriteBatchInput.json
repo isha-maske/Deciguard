@@ -1,0 +1,300 @@
+{
+  "$defs": {
+    "MemoryWriteInput": {
+      "additionalProperties": false,
+      "properties": {
+        "check_contradictions": {
+          "default": false,
+          "title": "Check Contradictions",
+          "type": "boolean"
+        },
+        "content": {
+          "maxLength": 200000,
+          "minLength": 1,
+          "title": "Content",
+          "type": "string"
+        },
+        "contradiction_limit": {
+          "default": 3,
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Contradiction Limit",
+          "type": "integer"
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expires At"
+        },
+        "force_new": {
+          "default": false,
+          "title": "Force New",
+          "type": "boolean"
+        },
+        "fragment_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fragment Id"
+        },
+        "indexable": {
+          "default": true,
+          "title": "Indexable",
+          "type": "boolean"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "references": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ReferenceInput"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "References"
+        },
+        "slug_clue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Slug Clue"
+        },
+        "supersedes": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supersedes"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Tags",
+          "type": "array"
+        },
+        "team_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Team Id"
+        },
+        "ttl_seconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ttl Seconds"
+        },
+        "type": {
+          "default": "note",
+          "enum": [
+            "note",
+            "decision",
+            "fact",
+            "snippet",
+            "question",
+            "position",
+            "challenge"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "visibility": {
+          "default": "team",
+          "enum": [
+            "team",
+            "external",
+            "public"
+          ],
+          "title": "Visibility",
+          "type": "string"
+        }
+      },
+      "required": [
+        "content"
+      ],
+      "title": "MemoryWriteInput",
+      "type": "object"
+    },
+    "ReferenceInput": {
+      "additionalProperties": false,
+      "description": "One reference entry in the references[] array.",
+      "properties": {
+        "reference_kind": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Reference Kind",
+          "type": "string"
+        },
+        "refs_version": {
+          "default": "pinned",
+          "enum": [
+            "pinned",
+            "current"
+          ],
+          "title": "Refs Version",
+          "type": "string"
+        },
+        "target_fragment": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Fragment"
+        },
+        "target_resource_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "decision",
+                "fact"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Resource Type"
+        },
+        "target_slug": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Slug"
+        },
+        "target_team_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Team Id"
+        },
+        "target_uuid": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Uuid"
+        }
+      },
+      "required": [
+        "reference_kind"
+      ],
+      "title": "ReferenceInput",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "memories": {
+      "items": {
+        "$ref": "#/$defs/MemoryWriteInput"
+      },
+      "maxItems": 200,
+      "minItems": 1,
+      "title": "Memories",
+      "type": "array"
+    },
+    "on_error": {
+      "default": "continue",
+      "enum": [
+        "fail_all",
+        "continue"
+      ],
+      "title": "On Error",
+      "type": "string"
+    }
+  },
+  "required": [
+    "memories"
+  ],
+  "title": "MemoryWriteBatchInput",
+  "type": "object"
+}

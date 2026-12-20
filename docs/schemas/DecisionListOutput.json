@@ -1,0 +1,22 @@
+{
+  "properties": {
+    "decisions": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Decisions",
+      "type": "array"
+    },
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "decisions",
+    "request_id"
+  ],
+  "title": "DecisionListOutput",
+  "type": "object"
+}

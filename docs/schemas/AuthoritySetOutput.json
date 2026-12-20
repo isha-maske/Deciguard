@@ -1,0 +1,35 @@
+{
+  "properties": {
+    "grant_id": {
+      "format": "uuid",
+      "title": "Grant Id",
+      "type": "string"
+    },
+    "max_blast_radius": {
+      "title": "Max Blast Radius",
+      "type": "integer"
+    },
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    },
+    "role_key": {
+      "title": "Role Key",
+      "type": "string"
+    },
+    "valid_from": {
+      "format": "date-time",
+      "title": "Valid From",
+      "type": "string"
+    }
+  },
+  "required": [
+    "grant_id",
+    "role_key",
+    "max_blast_radius",
+    "valid_from",
+    "request_id"
+  ],
+  "title": "AuthoritySetOutput",
+  "type": "object"
+}

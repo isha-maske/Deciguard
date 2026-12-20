@@ -1,0 +1,34 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "completed": {
+      "title": "Completed",
+      "type": "boolean"
+    },
+    "open_items": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "title": "Open Items",
+      "type": "array"
+    },
+    "summary": {
+      "default": "",
+      "maxLength": 20000,
+      "title": "Summary",
+      "type": "string"
+    },
+    "team_id": {
+      "format": "uuid",
+      "title": "Team Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "team_id",
+    "completed"
+  ],
+  "title": "ProjectStatusSetInput",
+  "type": "object"
+}

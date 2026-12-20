@@ -1,0 +1,19 @@
+{
+  "properties": {
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    },
+    "status": {
+      "additionalProperties": true,
+      "title": "Status",
+      "type": "object"
+    }
+  },
+  "required": [
+    "status",
+    "request_id"
+  ],
+  "title": "ProjectStatusGetOutput",
+  "type": "object"
+}

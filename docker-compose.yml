@@ -1,66 +1,215 @@
-# DeciGuard local stack.
+# mem-mcp full stack — Postgres+pgvector, migrations, API, jobs, web, Caddy.
 #
-#   cp .env.example .env
+# Quick start (local dev, no AWS account for config):
+#   cp .env.example .env      # then edit secrets
 #   docker compose up --build
 #
-# Then:  curl http://localhost:8080/health
+# Then:
+#   - UI / API via Caddy:   http://localhost
+#   - API direct:           http://localhost:8080  (/healthz, /mcp, ...)
+#   - Web direct:           http://localhost:8081
 #
-# Postgres is published on 5433 by default, not 5432, so it does not collide
-# with a Postgres already installed on a team laptop.
+# AWS-backed config (SSM/Cognito/Bedrock): add the overlay —
+#   docker compose -f docker-compose.yml -f docker-compose.aws.yml up
+#
+# See docs/DOCKER.md for the full guide (plugins, jobs, AWS, RDS).
+
+x-app: &app
+  image: mem-mcp:local
+  build:
+    context: .
+    dockerfile: Dockerfile
+    # Bakes plugins from deploy/plugins.list at build time. Default ON for
+    # the localhost stack (PMO is in the list and is a public repo, no auth
+    # needed). Set INSTALL_PLUGINS=false in .env to skip plugin baking;
+    # private plugins need a BuildKit secret — see docs/DOCKER.md.
+    args:
+      INSTALL_PLUGINS: ${INSTALL_PLUGINS:-true}
+  env_file: .env
 
 services:
   postgres:
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-deciguard}
+      POSTGRES_DB: ${POSTGRES_DB:-mem_mcp}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-    ports:
-      - "${POSTGRES_HOST_PORT:-5433}:5432"
+      MEM_APP_PASSWORD: ${MEM_APP_PASSWORD:-change-me-app}
+      MEM_MAINT_PASSWORD: ${MEM_MAINT_PASSWORD:-change-me-maint}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-deciguard}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-mem_mcp}"]
       interval: 5s
       timeout: 5s
       retries: 20
     restart: unless-stopped
 
-  # One-shot: bring the schema to head, then exit. The API waits for it to
-  # finish successfully, so the app never starts against a stale schema.
+  # One-shot: bring the schema up to head, then exit. Other app services wait
+  # for this to complete successfully.
   migrate:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    env_file: .env
-    environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/deciguard}
-    command: ["alembic", "upgrade", "head"]
+    <<: *app
+    command: ["migrate"]
     depends_on:
       postgres:
         condition: service_healthy
     restart: "no"
 
   api:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    env_file: .env
-    environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/deciguard}
-    ports:
-      - "${API_HOST_PORT:-8080}:8080"
+    <<: *app
+    command: ["api"]
     depends_on:
       postgres:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+      cognito-local:
+        # service_started, not service_healthy. Two reasons.
+        #
+        # The healthcheck below (`wget … /health`) never passes on this image,
+        # so cognito-local sits permanently "unhealthy" and `api` waits for it
+        # forever — which means `api`, and therefore `web` and `caddy`, never
+        # start at all. The stack looks like it booted and serves nothing.
+        #
+        # And the wait was never needed: the API does not call Cognito during
+        # startup. It needs it only when somebody actually goes through the
+        # OAuth flow, by which point it has long since come up.
+        condition: service_started
+      ollama-init:
+        condition: service_completed_successfully
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  # One-shot: build the demo project (five roles, signed decisions, the
+  # memory-exposure case). Behind a profile so `docker compose up` never runs
+  # it, and `--reset` so running it twice is safe rather than cumulative:
+  #
+  #   docker compose --profile seed run --rm seed
+  #
+  # It needs a superuser DSN because it creates tenants and teams, which the
+  # mem_app role deliberately cannot do.
+  seed:
+    <<: *app
+    profiles: ["seed"]
+    command: ["python", "scripts/seed_demo_world.py", "--reset"]
+    environment:
+      MEM_MCP_SEED_DSN: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-mem_mcp}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  # Maintenance + plugin jobs (replaces systemd timers via the in-process scheduler).
+  jobs:
+    <<: *app
+    command: ["scheduler"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      ollama-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Local fake Cognito IdP — gives admin@local a real OAuth flow with no AWS
+  # account. Issuer is browser-visible (localhost:9229); JWKS is api-visible
+  # (cognito-local:9229 over the docker network). See docs/DOCKER.md.
+  cognito-local:
+    image: jagregory/cognito-local:3.21.0
+    volumes:
+      - cognito_data:/app/.cognito
+      # NOTE: read-write (no :ro) — cognito-local normalizes / writes back to
+      # its own config + user-pool files on load. Read-only mounts make it
+      # EROFS-crash at startup. Host seed files may be rewritten with extra
+      # normalized fields on first run; safe to commit those back or `git
+      # checkout` if you want the originals.
+      - ./docker/cognito-local/config.json:/app/.cognito/config.json
+      - ./docker/cognito-local/local_memmcp.json:/app/.cognito/db/local_memmcp.json
+      - ./docker/cognito-local/clients.json:/app/.cognito/db/clients.json
+    ports:
+      - "9229:9229"
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8080/health').status==200 else 1)\""]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9229/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # Local embeddings — bge-m3 is 1024-dim multilingual, the closest local
+  # match for Bedrock Titan v2 (same dim → zero schema impact).
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_models:/root/.ollama
+    ports:
+      # OLLAMA_HOST_PORT default 11434 (Ollama standard). Override (e.g.
+      # 11534) if you already run a host Ollama daemon on 11434. The api
+      # container always reaches the sidecar via the docker network using
+      # the internal port 11434 (MEM_MCP_OLLAMA_URL=http://ollama:11434),
+      # so the host-port remap doesn't affect anything inside the stack.
+      - "${OLLAMA_HOST_PORT:-11434}:11434"
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list > /dev/null 2>&1 || exit 1"]
       interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 30
+    restart: unless-stopped
+
+  # One-shot: pull bge-m3 into the ollama_models volume. `|| true` keeps the
+  # init idempotent (network blip on a re-run doesn't fail the compose stack).
+  # An offline first-pull failure surfaces as an embed-time error on first
+  # write — caller sees EmbeddingError("unavailable").
+  ollama-init:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    entrypoint: ["sh", "-c", "ollama pull ${MEM_MCP_OLLAMA_EMBED_MODEL:-bge-m3} || true"]
+    environment:
+      # OLLAMA_HOST format is host:port (no scheme). With "http://..." the
+      # client silently falls back to 127.0.0.1:11434 (no daemon there) and
+      # hangs on connect.
+      OLLAMA_HOST: "ollama:11434"
+    restart: "no"
+
+  web:
+    image: mem-mcp-web:local
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    environment:
+      MEM_MCP_API_URL: ${MEM_MCP_API_URL:-http://api:8080}
+    depends_on:
+      - api
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    depends_on:
+      - api
+      - web
+    ports:
+      # Default host port 8000 sidesteps conflicts with a system nginx/apache
+      # commonly bound to :80. Override via .env if you want bare http://localhost.
+      - "${CADDY_HOST_PORT:-8000}:80"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
     restart: unless-stopped
 
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:
+  cognito_data:
+  ollama_models:

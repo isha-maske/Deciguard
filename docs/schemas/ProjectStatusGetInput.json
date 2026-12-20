@@ -1,0 +1,15 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "team_id": {
+      "format": "uuid",
+      "title": "Team Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "team_id"
+  ],
+  "title": "ProjectStatusGetInput",
+  "type": "object"
+}

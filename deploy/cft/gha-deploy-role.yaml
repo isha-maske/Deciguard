@@ -1,0 +1,151 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: |
+  GitHub Actions OIDC trust + scoped IAM role for the mem-mcp auto-deploy
+  workflow (.github/workflows/deploy-prod.yml). Creates:
+    1. The token.actions.githubusercontent.com OIDC provider (if absent in
+       this account — IAM rejects a duplicate, so delete the existing one
+       first if you already have one).
+    2. An IAM role assumable only by the dheemanopc/mem-mcp repo on the
+       refs/heads/main branch.
+    3. A scoped policy granting just enough to drive the existing
+       deploy/scripts/deploy.sh on the prod EC2 via AWS-RunShellScript.
+
+  Apply:
+    aws cloudformation deploy \
+      --stack-name mem-mcp-gha-deploy-role \
+      --template-file deploy/cft/gha-deploy-role.yaml \
+      --capabilities CAPABILITY_NAMED_IAM
+
+  Then read the role ARN from the stack output `DeployRoleArn` and set it
+  as a GitHub Actions repo variable named DEPLOY_ROLE_ARN:
+    gh variable set DEPLOY_ROLE_ARN --body "<arn-from-output>"
+
+Parameters:
+  GitHubOrg:
+    Type: String
+    Default: dheemanopc
+    Description: GitHub organisation that owns the mem-mcp repo
+  GitHubRepo:
+    Type: String
+    Default: mem-mcp
+    Description: GitHub repository name
+  ProdInstanceId:
+    Type: String
+    Default: i-054760e67d8481307
+    Description: EC2 instance ID of the prod mem-mcp host
+  RestrictedEnvironment:
+    Type: String
+    Default: production
+    Description: |
+      Only workflows targeting this GitHub Actions environment can assume
+      the role. The OIDC token's `sub` claim takes the form
+      `repo:OWNER/REPO:environment:ENV_NAME` whenever a job declares
+      `environment: <name>` — and crucially the token is issued only AFTER
+      the env's protection rules (required reviewers) approve. Binding the
+      trust policy to the env name therefore enforces both repo+branch
+      (via the env's deployment branch policy) AND human approval, in one
+      condition. Branch-form `sub` (`...:ref:refs/heads/main`) does NOT
+      match a workflow that uses an environment.
+
+Resources:
+  # GitHub's OIDC identity provider. The thumbprints are GitHub's TLS-cert
+  # SHA1 fingerprints; AWS validates the JWT signature against the JWKS at
+  # https://token.actions.githubusercontent.com/.well-known/openid-configuration
+  # but still requires at least one thumbprint at provider-creation time.
+  # Both legacy + current values listed so a thumbprint rotation by GitHub
+  # doesn't lock us out before we redeploy this stack.
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+      ThumbprintList:
+        - 6938fd4d98bab03faadb97b34396831e3780aea1
+        - 1c58a3a8518e8759bf075b76b750d4f2df264fcd
+      Tags:
+        - Key: Project
+          Value: mem-mcp
+        - Key: Component
+          Value: gha-deploy
+
+  GhaDeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: mem-mcp-gha-deploy
+      Description: |
+        Assumed via OIDC by .github/workflows/deploy-prod.yml on merge to
+        main. Sole privilege is to drive deploy.sh on the prod EC2 via
+        AWS-RunShellScript.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowGitHubActionsFromProductionEnvironment
+            Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOidcProvider
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # Only a workflow job that declared `environment: <name>`
+                # AND passed the env's protection rules (required reviewer
+                # + branch policy) gets a token with this sub claim. PRs,
+                # other branches, and other repos cannot match.
+                token.actions.githubusercontent.com:sub: !Sub 'repo:${GitHubOrg}/${GitHubRepo}:environment:${RestrictedEnvironment}'
+      Tags:
+        - Key: Project
+          Value: mem-mcp
+        - Key: Component
+          Value: gha-deploy
+
+  GhaDeployPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: mem-mcp-gha-deploy
+      Roles:
+        - !Ref GhaDeployRole
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          # Send the deploy.sh command only to the prod instance, only
+          # through the AWS-managed shell-script document.
+          - Sid: SendDeployCommandToProdInstance
+            Effect: Allow
+            Action: ssm:SendCommand
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${ProdInstanceId}'
+              - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}::document/AWS-RunShellScript'
+          # GetCommandInvocation supports neither resource-level scoping
+          # nor an `ssm:InstanceId` condition key (verified against the
+          # IAM authorization reference). Allow on `*`; blast radius is
+          # bounded by the SendCommand statement above — the role can
+          # still only START commands on the prod instance.
+          - Sid: ReadCommandInvocation
+            Effect: Allow
+            Action: ssm:GetCommandInvocation
+            Resource: '*'
+          # Update the PreSignUp Lambda's code directly from the runner
+          # (.github/workflows/deploy-lambda.yml). Scoped to the single
+          # mem-mcp-presignup function; no other Lambda can be touched.
+          - Sid: UpdatePreSignUpLambdaCode
+            Effect: Allow
+            Action:
+              - lambda:UpdateFunctionCode
+              - lambda:GetFunction
+              - lambda:GetFunctionConfiguration
+            Resource: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:mem-mcp-presignup'
+
+Outputs:
+  DeployRoleArn:
+    Description: |
+      ARN of the role GitHub Actions assumes. Set this as the repo variable
+      DEPLOY_ROLE_ARN:
+        gh variable set DEPLOY_ROLE_ARN --body "<this-value>"
+    Value: !GetAtt GhaDeployRole.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-DeployRoleArn'
+  OidcProviderArn:
+    Description: GitHub OIDC provider ARN created (or referenced) by this stack
+    Value: !Ref GitHubOidcProvider

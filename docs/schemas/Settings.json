@@ -1,0 +1,191 @@
+{
+  "properties": {
+    "backup_bucket": {
+      "title": "Backup Bucket",
+      "type": "string"
+    },
+    "backup_gpg_passphrase": {
+      "title": "Backup Gpg Passphrase",
+      "type": "string"
+    },
+    "bedrock_model_id": {
+      "default": "amazon.titan-embed-text-v2:0",
+      "title": "Bedrock Model Id",
+      "type": "string"
+    },
+    "cognito_domain": {
+      "title": "Cognito Domain",
+      "type": "string"
+    },
+    "cognito_issuer_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cognito Issuer Url"
+    },
+    "cognito_jwks_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cognito Jwks Url"
+    },
+    "cognito_user_pool_id": {
+      "title": "Cognito User Pool Id",
+      "type": "string"
+    },
+    "db_dsn": {
+      "title": "Db Dsn",
+      "type": "string"
+    },
+    "db_maint_dsn": {
+      "title": "Db Maint Dsn",
+      "type": "string"
+    },
+    "embeddings_provider": {
+      "default": "bedrock",
+      "title": "Embeddings Provider",
+      "type": "string"
+    },
+    "enabled_skills": {
+      "default": "",
+      "title": "Enabled Skills",
+      "type": "string"
+    },
+    "internal_lambda_secret": {
+      "title": "Internal Lambda Secret",
+      "type": "string"
+    },
+    "link_state_secret": {
+      "title": "Link State Secret",
+      "type": "string"
+    },
+    "log_level": {
+      "default": "INFO",
+      "title": "Log Level",
+      "type": "string"
+    },
+    "nli_backend": {
+      "default": "none",
+      "title": "Nli Backend",
+      "type": "string"
+    },
+    "nli_candidate_window": {
+      "default": 20,
+      "title": "Nli Candidate Window",
+      "type": "integer"
+    },
+    "nli_contradiction_threshold": {
+      "default": 0.7,
+      "title": "Nli Contradiction Threshold",
+      "type": "number"
+    },
+    "nli_ollama_model": {
+      "default": "llama3.2:1b",
+      "title": "Nli Ollama Model",
+      "type": "string"
+    },
+    "ollama_embed_model": {
+      "default": "bge-m3",
+      "title": "Ollama Embed Model",
+      "type": "string"
+    },
+    "ollama_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ollama Url"
+    },
+    "operator_email": {
+      "default": "anand@dheemantech.com",
+      "title": "Operator Email",
+      "type": "string"
+    },
+    "region": {
+      "default": "ap-south-1",
+      "title": "Region",
+      "type": "string"
+    },
+    "resource_url": {
+      "title": "Resource Url",
+      "type": "string"
+    },
+    "ses_from": {
+      "title": "Ses From",
+      "type": "string"
+    },
+    "skill_vault_master_key": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Skill Vault Master Key"
+    },
+    "ta_cache_max_sessions": {
+      "default": 50,
+      "title": "Ta Cache Max Sessions",
+      "type": "integer"
+    },
+    "ta_max_sessions_per_tenant": {
+      "default": 10,
+      "title": "Ta Max Sessions Per Tenant",
+      "type": "integer"
+    },
+    "web_client_id": {
+      "title": "Web Client Id",
+      "type": "string"
+    },
+    "web_client_secret": {
+      "title": "Web Client Secret",
+      "type": "string"
+    },
+    "web_session_secret": {
+      "title": "Web Session Secret",
+      "type": "string"
+    },
+    "web_url": {
+      "title": "Web Url",
+      "type": "string"
+    }
+  },
+  "required": [
+    "db_dsn",
+    "db_maint_dsn",
+    "cognito_user_pool_id",
+    "cognito_domain",
+    "resource_url",
+    "web_url",
+    "web_client_id",
+    "web_client_secret",
+    "internal_lambda_secret",
+    "ses_from",
+    "backup_bucket",
+    "backup_gpg_passphrase",
+    "web_session_secret",
+    "link_state_secret"
+  ],
+  "title": "Settings",
+  "type": "object"
+}

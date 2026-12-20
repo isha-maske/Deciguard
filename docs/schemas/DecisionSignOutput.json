@@ -1,0 +1,45 @@
+{
+  "properties": {
+    "authority_flag": {
+      "title": "Authority Flag",
+      "type": "boolean"
+    },
+    "authority_reason": {
+      "title": "Authority Reason",
+      "type": "string"
+    },
+    "decision_id": {
+      "format": "uuid",
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    },
+    "signed_at": {
+      "format": "date-time",
+      "title": "Signed At",
+      "type": "string"
+    },
+    "state": {
+      "title": "State",
+      "type": "string"
+    },
+    "tier_flag": {
+      "title": "Tier Flag",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "decision_id",
+    "state",
+    "signed_at",
+    "authority_flag",
+    "authority_reason",
+    "tier_flag",
+    "request_id"
+  ],
+  "title": "DecisionSignOutput",
+  "type": "object"
+}

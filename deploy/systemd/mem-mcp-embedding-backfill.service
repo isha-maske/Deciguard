@@ -1,0 +1,19 @@
+[Unit]
+Description=mem-mcp embedding backfill worker
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+User=memmcp
+Group=memmcp
+WorkingDirectory=/opt/mem-mcp
+EnvironmentFile=/etc/mem-mcp/env
+ExecStart=/home/memmcp/.local/bin/poetry run python -m mem_mcp.jobs embedding_backfill
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+
+LimitNOFILE=4096
+TimeoutStartSec=3600

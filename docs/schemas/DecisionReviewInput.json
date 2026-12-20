@@ -1,0 +1,67 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "action": {
+      "default": "open",
+      "enum": [
+        "open",
+        "reject"
+      ],
+      "title": "Action",
+      "type": "string"
+    },
+    "candidate_id": {
+      "format": "uuid",
+      "title": "Candidate Id",
+      "type": "string"
+    },
+    "chosen_tier": {
+      "anyOf": [
+        {
+          "enum": [
+            "client",
+            "internal",
+            "restricted"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Chosen Tier"
+    },
+    "field_tiers": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "enum": [
+              "client",
+              "internal",
+              "restricted"
+            ],
+            "type": "string"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Field Tiers"
+    },
+    "reason": {
+      "default": "",
+      "maxLength": 2000,
+      "title": "Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "candidate_id"
+  ],
+  "title": "DecisionReviewInput",
+  "type": "object"
+}

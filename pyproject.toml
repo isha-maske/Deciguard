@@ -1,67 +1,94 @@
 [tool.poetry]
-name = "deciguard"
-version = "0.1.0"
-description = "DeciGuard — decision capture with write-time binding and a single deterministic read gate"
-authors = [
-    "Isha Maske <ishamaske08@gmail.com>",
-    "Manasi Patil",
-    "Shubhra Jadhav",
-]
+name = "mem-mcp"
+version = "0.0.0"
+description = "Multi-tenant memory MCP service"
+authors = ["Anand <anand@dheemantech.com>"]
 readme = "README.md"
-packages = [{ include = "deciguard", from = "src" }]
+packages = [{ include = "mem_mcp", from = "src" }]
 
 [tool.poetry.dependencies]
-python = ">=3.12,<4.0"
+python = "^3.12"
 fastapi = "^0.115"
 uvicorn = { version = "^0.32", extras = ["standard"] }
 asyncpg = "^0.30"
-pydantic = "^2.9"
+pydantic = {extras = ["email"], version = "^2.13.3"}
 pydantic-settings = "^2.6"
 structlog = "^24.4"
+boto3 = "^1.35"
+python-jose = { version = "^3.3", extras = ["cryptography"] }
+httpx = "^0.27"
+pyotp = "^2.9"
+tenacity = "^9.0"
 alembic = "^1.14"
-sqlalchemy = "^2.0"
 psycopg = { version = "^3.2", extras = ["binary"] }
+sqlalchemy = "^2.0"
+pandas = "^2.1"
+pandas-ta = "^0.4"
+numpy = "^2.2"
 
 [tool.poetry.group.dev.dependencies]
-pytest = "^8.3"
-pytest-asyncio = "^0.24"
-httpx = "^0.27"
 ruff = "^0.7"
 mypy = "^1.13"
-import-linter = "^2.1"
+pytest = "^8.3"
+pytest-asyncio = "^0.24"
+hypothesis = "^6.115"
+types-python-jose = "^3.3"
+cfn-lint = "^1.18"
+locust = "^2.27"
+pandas-stubs = "*"
 
-[build-system]
-requires = ["poetry-core>=1.9"]
-build-backend = "poetry.core.masonry.api"
-
-# ---------------------------------------------------------------- ruff
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "RUF"]
 ignore = ["E501"]
 
-# ---------------------------------------------------------------- mypy
+[tool.ruff.format]
+# Use defaults
+
 [tool.mypy]
 python_version = "3.12"
 strict = true
 warn_unused_ignores = true
 warn_redundant_casts = true
 warn_unreachable = true
-files = ["src/deciguard", "tests"]
+files = ["src/mem_mcp", "tests", "lambdas"]
 
 [[tool.mypy.overrides]]
-module = "asyncpg.*"
+module = "seed_invite"
 ignore_missing_imports = true
 
-# ---------------------------------------------------------------- pytest
+[[tool.mypy.overrides]]
+module = "yaml"
+ignore_missing_imports = true
+
+# The kite skill ships as a separate plugin repo and is installed into the
+# plugin venv at deploy time, so its modules are absent from this source tree.
+# The import resolves at runtime; mypy cannot see it.
+[[tool.mypy.overrides]]
+module = "mem_mcp.skills.kite.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "locust.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "tests.load.*"
+ignore_errors = true
+
 [tool.pytest.ini_options]
+testpaths = ["tests", "lambdas"]
 asyncio_mode = "auto"
-testpaths = ["tests"]
 markers = [
-    "security: invariant and leakage tests (must never be skipped in CI)",
-    "db: needs a live Postgres with migrations applied",
+    "live_aws: opt-in tests against real AWS (require --live-aws)",
+    "security: tenant isolation suite (REQUIRED CI gate)",
+    "integration: tests requiring real Postgres / external services",
 ]
+addopts = "-ra --strict-markers"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

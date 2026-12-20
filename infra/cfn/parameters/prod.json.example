@@ -1,0 +1,18 @@
+{
+  "DomainName": "dheemantech.in",
+  "MemSysSubdomain": "memsys",
+  "MemAppSubdomain": "memapp",
+  "MemAuthSubdomain": "memauth",
+  "OperatorEmail": "anand@dheemantech.com",
+  "OperatorIpCidr": "REPLACE_WITH_OPERATOR_IP/32",
+  "Ec2KeyName": "mem-mcp-ops",
+  "Ec2InstanceType": "t4g.medium",
+  "BackupRetentionDays": "730",
+  "LogRetentionDays": "30",
+  "AuditLogRetentionDays": "90",
+  "BootstrapBucketName": "REPLACE_AFTER_BOOTSTRAP_DEPLOY",
+  "UsEast1CertArn": "REPLACE_AFTER_CERT_DEPLOY",
+  "GoogleClientIdSsmName": "/mem-mcp/cognito/google_client_id",
+  "ManageDns": "false",
+  "DeployerPrincipalArn": "REPLACE_WITH_DEPLOYER_USER_OR_ROLE_ARN"
+}

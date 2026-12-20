@@ -1,0 +1,19 @@
+{
+  "properties": {
+    "decision": {
+      "additionalProperties": true,
+      "title": "Decision",
+      "type": "object"
+    },
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "decision",
+    "request_id"
+  ],
+  "title": "DecisionGetOutput",
+  "type": "object"
+}

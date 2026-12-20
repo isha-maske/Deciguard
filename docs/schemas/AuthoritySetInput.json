@@ -1,0 +1,42 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "max_blast_radius": {
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Max Blast Radius",
+      "type": "integer"
+    },
+    "role_key": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Role Key",
+      "type": "string"
+    },
+    "team_id": {
+      "format": "uuid",
+      "title": "Team Id",
+      "type": "string"
+    },
+    "valid_from": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Valid From"
+    }
+  },
+  "required": [
+    "team_id",
+    "role_key",
+    "max_blast_radius"
+  ],
+  "title": "AuthoritySetInput",
+  "type": "object"
+}

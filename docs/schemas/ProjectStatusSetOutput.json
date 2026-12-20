@@ -1,0 +1,24 @@
+{
+  "properties": {
+    "completed": {
+      "title": "Completed",
+      "type": "boolean"
+    },
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    },
+    "team_id": {
+      "format": "uuid",
+      "title": "Team Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "team_id",
+    "completed",
+    "request_id"
+  ],
+  "title": "ProjectStatusSetOutput",
+  "type": "object"
+}

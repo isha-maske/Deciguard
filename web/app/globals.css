@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Project-wide CSS lives here. Per-component styling stays in TSX via
+ * Tailwind utility classes — that's the convention. If a pattern repeats
+ * three times across the codebase, promote it to tailwind.config.ts
+ * theme.extend instead of putting raw CSS here.
+ *
+ * The previous `* { margin: 0; padding: 0; }` universal reset was removed
+ * (2026-05-19): it killed the spacing that the prose plugin adds to
+ * <h1>/<p>/<ul> inside /docs and /blog/*, rendering them as walls of text.
+ * Tailwind's @tailwind base preflight already gives us a sensible
+ * cross-browser reset.
+ */
+
+html,
+body {
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto',
+    'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans',
+    'Helvetica Neue', sans-serif;
+  color: #0f172a;
+  background: #f8fafc;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/*
+ * Numbers that sit in a column — progress percentages, task counts, the
+ * per-person table — are compared vertically, and proportional digits make
+ * "11" and "88" different widths, so the eye reads the wrong one as larger.
+ * Applied by class rather than globally because tabular figures look wrong
+ * in running prose.
+ */
+.nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * One focus treatment across the app. The default outline disappears against
+ * the card borders at this contrast, and a governed interface is a poor place
+ * to lose track of what the keyboard is on.
+ */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #4f46e5;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Long project and decision titles should wrap politely rather than push a
+   card wider than its grid cell. */
+.balance {
+  text-wrap: balance;
+}

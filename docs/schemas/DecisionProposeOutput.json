@@ -1,0 +1,30 @@
+{
+  "properties": {
+    "candidate_id": {
+      "format": "uuid",
+      "title": "Candidate Id",
+      "type": "string"
+    },
+    "expires_at": {
+      "format": "date-time",
+      "title": "Expires At",
+      "type": "string"
+    },
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    },
+    "state": {
+      "title": "State",
+      "type": "string"
+    }
+  },
+  "required": [
+    "candidate_id",
+    "state",
+    "expires_at",
+    "request_id"
+  ],
+  "title": "DecisionProposeOutput",
+  "type": "object"
+}

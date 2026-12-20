@@ -1,0 +1,140 @@
+{
+  "$defs": {
+    "EvidenceSpanIn": {
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Conversation Id",
+          "type": "string"
+        },
+        "quote": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        },
+        "turn_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Turn Hash",
+          "type": "string"
+        },
+        "turn_index": {
+          "minimum": 0,
+          "title": "Turn Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "quote",
+        "conversation_id",
+        "turn_index",
+        "turn_hash"
+      ],
+      "title": "EvidenceSpanIn",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "alternatives": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Alternatives",
+      "type": "array"
+    },
+    "blast_radius": {
+      "default": 0,
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Blast Radius",
+      "type": "integer"
+    },
+    "choice": {
+      "maxLength": 20000,
+      "minLength": 1,
+      "title": "Choice",
+      "type": "string"
+    },
+    "constraints": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Constraints",
+      "type": "array"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceSpanIn"
+      },
+      "maxItems": 50,
+      "minItems": 1,
+      "title": "Evidence",
+      "type": "array"
+    },
+    "field_tiers": {
+      "additionalProperties": {
+        "enum": [
+          "client",
+          "internal",
+          "restricted"
+        ],
+        "type": "string"
+      },
+      "title": "Field Tiers",
+      "type": "object"
+    },
+    "reasoning": {
+      "default": "",
+      "maxLength": 50000,
+      "title": "Reasoning",
+      "type": "string"
+    },
+    "supersedes_decision_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supersedes Decision Id"
+    },
+    "team_id": {
+      "format": "uuid",
+      "title": "Team Id",
+      "type": "string"
+    },
+    "tier": {
+      "default": "internal",
+      "enum": [
+        "client",
+        "internal",
+        "restricted"
+      ],
+      "title": "Tier",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "team_id",
+    "title",
+    "choice",
+    "evidence"
+  ],
+  "title": "DecisionProposeInput",
+  "type": "object"
+}

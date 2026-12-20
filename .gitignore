@@ -1,29 +1,58 @@
 # Python
 __pycache__/
 *.py[cod]
+*$py.class
 *.egg-info/
 .venv/
 venv/
-
-# Tooling
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .coverage
 htmlcov/
+dist/
+build/
 
-# Environment — never commit real secrets
+# Node
+node_modules/
+.next/
+out/
+.pnp.*
+.yarn/
+
+# Env / secrets — never commit
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+secrets/
 
-# Editors / OS
+# Google OAuth client credentials (Cloud Console download)
+client_secret_*.json
+client_secret*.googleusercontent.com.json
+
+# Local OS / IDE
+.DS_Store
 .vscode/
 .idea/
-.DS_Store
+*.swp
+*.swo
+*~
 
-# Project
-transcripts/*
-!transcripts/.gitkeep
-!transcripts/README.md
+# Claude Code workspace
+.claude/
 
-# import-linter cache
-.import_linter_cache/
+# AWS SAM build artifacts
+.aws-sam/
+
+# Logs / temp
+*.log
+*.tmp
+*.bak
+
+# CFN env-specific (committed only as .example)
+infra/cfn/parameters/prod.json
+infra/cfn/parameters/staging.json
+infra/cfn/samconfig.toml
