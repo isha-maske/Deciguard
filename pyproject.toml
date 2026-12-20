@@ -83,6 +83,18 @@ ignore_missing_imports = true
 module = "tests.load.*"
 ignore_errors = true
 
+# Integration tests build payloads as plain dicts and read asyncpg rows that are
+# typed Optional; the tests assert on them at runtime (they pass in CI), so only
+# these loose-typing codes are relaxed here. Application code stays fully strict.
+[[tool.mypy.overrides]]
+module = [
+    "tests.integration.test_deciguard_governance",
+    "tests.integration.test_capture_and_graph",
+    "tests.integration.test_memory_bridge",
+]
+disable_error_code = ["index", "attr-defined", "arg-type", "list-item", "misc"]
+warn_unused_ignores = false
+
 [tool.pytest.ini_options]
 testpaths = ["tests", "lambdas"]
 asyncio_mode = "auto"

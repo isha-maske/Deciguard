@@ -12,6 +12,7 @@ ceiling. An unknown role has NO ceiling and reads nothing.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Final, Literal
 
 Tier = Literal["client", "internal", "restricted"]
@@ -81,7 +82,7 @@ def validate_field_tiers(row_tier: str, field_tiers: dict[str, str]) -> None:
 
 
 def split_visible_fields(
-    values: dict[str, object], row_tier: str, field_tiers: dict[str, str], ceiling: str | None
+    values: Mapping[str, object], row_tier: str, field_tiers: dict[str, str], ceiling: str | None
 ) -> tuple[dict[str, object], list[str]]:
     """Tier filter (column-level): (visible fields, names of withheld fields)."""
     eff = effective_field_tiers(row_tier, field_tiers)

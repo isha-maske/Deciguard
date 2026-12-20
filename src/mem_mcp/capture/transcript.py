@@ -226,12 +226,12 @@ async def verify_spans(
             retained[(convo, idx)] = text
 
     for s in spans:
-        text = retained.get((s.conversation_id, s.turn_index))
-        if text is None:
+        turn_text = retained.get((s.conversation_id, s.turn_index))
+        if turn_text is None:
             verdicts.append(SpanVerdict(s, False, "not_retained"))
-        elif turn_hash(text) != s.turn_hash:
+        elif turn_hash(turn_text) != s.turn_hash:
             verdicts.append(SpanVerdict(s, False, "hash_mismatch"))
-        elif not verify_span(s, text):
+        elif not verify_span(s, turn_text):
             verdicts.append(SpanVerdict(s, False, "quote_not_in_turn"))
         else:
             verdicts.append(SpanVerdict(s, True, "verified"))

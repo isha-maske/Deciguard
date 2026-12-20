@@ -25,6 +25,7 @@ tenant-scope linter's sense, so this read needs no exemption.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -43,7 +44,9 @@ def _initials(name: str) -> str:
     return (parts[0][0] + parts[-1][0]).upper()
 
 
-async def resolve(pool: asyncpg.Pool, ids: list[str | UUID]) -> dict[str, dict[str, Any]]:
+async def resolve(
+    pool: asyncpg.Pool, ids: Sequence[str | UUID | None]
+) -> dict[str, dict[str, Any]]:
     """Map the given tenant ids to display information.
 
     Ids with no matching row come back as a short id rather than being

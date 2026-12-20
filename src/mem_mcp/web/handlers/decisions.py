@@ -87,7 +87,7 @@ class ReviewBody(BaseModel):
     candidate_id: UUID
     action: Literal["open", "reject"] = "open"
     chosen_tier: Literal["client", "internal", "restricted"] | None = None
-    field_tiers: dict[str, str] | None = None
+    field_tiers: dict[str, Literal["client", "internal", "restricted"]] | None = None
     reason: str | None = Field(default=None, max_length=2000)
 
 
