@@ -165,8 +165,13 @@ def make_demo_login_router(*, pool: asyncpg.Pool) -> APIRouter:
         # Most-privileged first: the demo reads best starting from the owner
         # and working down to the customer.
         order = {
-            "owner": 1, "admin": 2, "member": 3, "service-bot": 4,
-            "viewer": 5, "vendor": 6, "customer": 7,
+            "owner": 1,
+            "admin": 2,
+            "member": 3,
+            "service-bot": 4,
+            "viewer": 5,
+            "vendor": 6,
+            "customer": 7,
         }
         users.sort(key=lambda u: (order.get(u["role"] or "", 9), u["email"]))
         return {"users": users}

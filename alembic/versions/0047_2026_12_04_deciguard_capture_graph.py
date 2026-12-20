@@ -45,9 +45,7 @@ _MEMBER = "can_access_team_resource(safe_current_tenant_id(), NULL::uuid, team_i
 # read left to right: new SUPERSEDES old, new DEPENDS_ON old, new REFINES old.
 # The column names are inherited from 0046 and kept on purpose — renaming them
 # would touch the gate's read path and the committed ledger for a cosmetic win.
-_EDGE_KINDS = (
-    "('SUPERSEDE','DEPENDS_ON','REFINES','CONFLICTS_WITH','IMPLEMENTS','INFORMED_BY')"
-)
+_EDGE_KINDS = "('SUPERSEDE','DEPENDS_ON','REFINES','CONFLICTS_WITH','IMPLEMENTS','INFORMED_BY')"
 
 _NEW_TABLES = (
     "conversation_turns",
@@ -111,7 +109,9 @@ def upgrade() -> None:
     # 0046 pinned kind to 'SUPERSEDE' and made (old_decision_id, kind) unique.
     # The uniqueness is right for SUPERSEDE — a decision is superseded once —
     # and wrong for everything else: a decision may depend on many others.
-    op.execute(sa.text("ALTER TABLE decision_edges DROP CONSTRAINT IF EXISTS decision_edges_kind_check"))
+    op.execute(
+        sa.text("ALTER TABLE decision_edges DROP CONSTRAINT IF EXISTS decision_edges_kind_check")
+    )
     op.execute(
         sa.text(
             f"ALTER TABLE decision_edges ADD CONSTRAINT decision_edges_kind_check "
@@ -164,8 +164,7 @@ def upgrade() -> None:
     # an edge, which is the same rule decisions already live under.
     op.execute(
         sa.text(
-            "ALTER TABLE decision_candidates "
-            "ADD COLUMN links JSONB NOT NULL DEFAULT '[]'::jsonb"
+            "ALTER TABLE decision_candidates " "ADD COLUMN links JSONB NOT NULL DEFAULT '[]'::jsonb"
         )
     )
 
@@ -229,9 +228,11 @@ def downgrade() -> None:
     # system exists to keep -- and the Postgres error you would otherwise get
     # ("check constraint is violated by some row") names neither the cause nor
     # the remedy. So: refuse, and say what to do.
-    extra = op.get_bind().execute(
-        sa.text("SELECT count(*) FROM decision_edges WHERE kind <> 'SUPERSEDE'")
-    ).scalar()
+    extra = (
+        op.get_bind()
+        .execute(sa.text("SELECT count(*) FROM decision_edges WHERE kind <> 'SUPERSEDE'"))
+        .scalar()
+    )
     if extra:
         raise RuntimeError(
             f"Refusing to downgrade: {extra} non-SUPERSEDE edge(s) exist, and 0046's "

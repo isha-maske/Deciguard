@@ -45,6 +45,10 @@ target-version = "py312"
 select = ["E", "F", "W", "I", "B", "UP", "N", "RUF"]
 ignore = ["E501"]
 
+[tool.ruff.lint.per-file-ignores]
+# pytest fixtures imported from another test module and then used as parameters
+"tests/integration/test_work_and_discussion.py" = ["F811"]
+
 [tool.ruff.format]
 # Use defaults
 

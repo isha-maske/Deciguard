@@ -65,30 +65,51 @@ PEOPLE: dict[str, tuple[str, str, str | None]] = {
 }
 
 TURNS: list[tuple[int, str, str]] = [
-    (0, "user",
-     "Before we pick anything: the client has told us twice that nothing can leave "
-     "their own infrastructure. That's non-negotiable."),
-    (1, "assistant",
-     "Understood. That rules out managed services. For vector search the realistic "
-     "options are then Postgres with pgvector, a self-hosted Weaviate, or Qdrant."),
-    (2, "user",
-     "Pinecone's per-month cost is more than the whole project budget anyway, so it "
-     "was never really on the table. Let's go with Postgres and pgvector - we already "
-     "run Postgres for everything else and one database is one thing to operate."),
-    (3, "user",
-     "For auth, Keycloak is the obvious self-hosted choice. Cognito would be simpler "
-     "but it's AWS-hosted, so the same constraint kills it."),
-    (4, "assistant",
-     "Noted. That makes the auth decision depend on the self-hosting commitment "
-     "rather than being an independent choice."),
-    (5, "user",
-     "One more: we are not shipping the admin console in v1. Northwind's renewal is "
-     "in March and we'd rather land the core on time than land everything late. "
-     "That's a scope cut, not a cancellation."),
-    (6, "user",
-     "Actually, revisit the vector store. pgvector's recall at our corpus size is "
-     "fine, but we should move the embeddings to a separate read replica so search "
-     "load doesn't sit on the write path."),
+    (
+        0,
+        "user",
+        "Before we pick anything: the client has told us twice that nothing can leave "
+        "their own infrastructure. That's non-negotiable.",
+    ),
+    (
+        1,
+        "assistant",
+        "Understood. That rules out managed services. For vector search the realistic "
+        "options are then Postgres with pgvector, a self-hosted Weaviate, or Qdrant.",
+    ),
+    (
+        2,
+        "user",
+        "Pinecone's per-month cost is more than the whole project budget anyway, so it "
+        "was never really on the table. Let's go with Postgres and pgvector - we already "
+        "run Postgres for everything else and one database is one thing to operate.",
+    ),
+    (
+        3,
+        "user",
+        "For auth, Keycloak is the obvious self-hosted choice. Cognito would be simpler "
+        "but it's AWS-hosted, so the same constraint kills it.",
+    ),
+    (
+        4,
+        "assistant",
+        "Noted. That makes the auth decision depend on the self-hosting commitment "
+        "rather than being an independent choice.",
+    ),
+    (
+        5,
+        "user",
+        "One more: we are not shipping the admin console in v1. Northwind's renewal is "
+        "in March and we'd rather land the core on time than land everything late. "
+        "That's a scope cut, not a cancellation.",
+    ),
+    (
+        6,
+        "user",
+        "Actually, revisit the vector store. pgvector's recall at our corpus size is "
+        "fine, but we should move the embeddings to a separate read replica so search "
+        "load doesn't sit on the write path.",
+    ),
 ]
 
 SELF_HOST = "Client requires everything on their own infrastructure"
@@ -164,9 +185,7 @@ async def reset(pool: Any) -> None:
             """,
             list(PEOPLE),
         )
-        await conn.execute(
-            "DELETE FROM tenants WHERE email = ANY($1::text[])", list(PEOPLE)
-        )
+        await conn.execute("DELETE FROM tenants WHERE email = ANY($1::text[])", list(PEOPLE))
     print(f"  reset: previous demo project removed ({cleared.split()[-1]} audit rows)")
 
 
@@ -250,7 +269,10 @@ async def build(pool: Any) -> tuple[UUID, dict[str, UUID]]:
         )
 
     hosting = await commit(
-        pool, author, signer, team,
+        pool,
+        author,
+        signer,
+        team,
         title="Self-host everything on the client's infrastructure",
         choice="All services run inside Northwind's own data centre; no managed cloud services",
         reasoning=(
@@ -265,7 +287,10 @@ async def build(pool: Any) -> tuple[UUID, dict[str, UUID]]:
     )
 
     database = await commit(
-        pool, author, signer, team,
+        pool,
+        author,
+        signer,
+        team,
         title="Use PostgreSQL with pgvector for vector search",
         choice="PostgreSQL 16 with the pgvector extension, self-hosted",
         reasoning=(
@@ -287,7 +312,10 @@ async def build(pool: Any) -> tuple[UUID, dict[str, UUID]]:
 
     # Proposed by the agent, signed by a human — the service-bot may never sign.
     auth = await commit(
-        pool, bot, signer, team,
+        pool,
+        bot,
+        signer,
+        team,
         title="Use Keycloak for authentication",
         choice="Keycloak, self-hosted alongside the application",
         reasoning=(
@@ -328,7 +356,10 @@ async def build(pool: Any) -> tuple[UUID, dict[str, UUID]]:
         )
 
     console = await commit(
-        pool, author, signer, team,
+        pool,
+        author,
+        signer,
+        team,
         title="Cut the admin console from v1",
         choice="The admin console ships in v1.1; v1 covers capture, review and the graph",
         reasoning=(
@@ -347,7 +378,10 @@ async def build(pool: Any) -> tuple[UUID, dict[str, UUID]]:
     # A reversal, so the supersede edge and the "history, not an edit" rule are
     # both visible on screen.
     replica = await commit(
-        pool, author, signer, team,
+        pool,
+        author,
+        signer,
+        team,
         title="Move embeddings to a read replica",
         choice="pgvector stays, but embedding search runs against a dedicated read replica",
         reasoning=(
@@ -414,71 +448,191 @@ async def build(pool: Any) -> tuple[UUID, dict[str, UUID]]:
 # without a case where it bites.
 WORK: list[dict[str, Any]] = [
     # (decision key, title, assignee email, status, effort, tier)
-    dict(d="hosting", t="Provision the Mumbai staging environment",
-         who="meera@northwind.test", status="done", effort=8, tier="client"),
-    dict(d="hosting", t="Write the deployment runbook for on-prem installs",
-         who="meera@northwind.test", status="done", effort=5, tier="client"),
-    dict(d="hosting", t="Harden the host firewall rules",
-         who="arjun@northwind.test", status="in_progress", effort=3, tier="internal"),
-    dict(d="database", t="Enable the pgvector extension in every environment",
-         who="meera@northwind.test", status="done", effort=2, tier="client"),
-    dict(d="database", t="Benchmark recall at 2M embeddings",
-         who="meera@northwind.test", status="done", effort=5, tier="internal"),
-    dict(d="replica", t="Stand up the read replica",
-         who="arjun@northwind.test", status="in_progress", effort=8, tier="internal"),
-    dict(d="replica", t="Route embedding search at the replica",
-         who="meera@northwind.test", status="todo", effort=5, tier="internal"),
-    dict(d="replica", t="Replication lag alerting",
-         who=None, status="todo", effort=3, tier="internal"),
-    dict(d="auth", t="Federate Keycloak against the client LDAP directory",
-         who="meera@northwind.test", status="in_progress", effort=8, tier="client"),
-    dict(d="auth", t="Map Keycloak groups onto project roles",
-         who="arjun@northwind.test", status="todo", effort=5, tier="client"),
-    dict(d="auth", t="Waiting on the client for the LDAP service account",
-         who="priya@northwind.test", status="blocked", effort=2, tier="client"),
+    dict(
+        d="hosting",
+        t="Provision the Mumbai staging environment",
+        who="meera@northwind.test",
+        status="done",
+        effort=8,
+        tier="client",
+    ),
+    dict(
+        d="hosting",
+        t="Write the deployment runbook for on-prem installs",
+        who="meera@northwind.test",
+        status="done",
+        effort=5,
+        tier="client",
+    ),
+    dict(
+        d="hosting",
+        t="Harden the host firewall rules",
+        who="arjun@northwind.test",
+        status="in_progress",
+        effort=3,
+        tier="internal",
+    ),
+    dict(
+        d="database",
+        t="Enable the pgvector extension in every environment",
+        who="meera@northwind.test",
+        status="done",
+        effort=2,
+        tier="client",
+    ),
+    dict(
+        d="database",
+        t="Benchmark recall at 2M embeddings",
+        who="meera@northwind.test",
+        status="done",
+        effort=5,
+        tier="internal",
+    ),
+    dict(
+        d="replica",
+        t="Stand up the read replica",
+        who="arjun@northwind.test",
+        status="in_progress",
+        effort=8,
+        tier="internal",
+    ),
+    dict(
+        d="replica",
+        t="Route embedding search at the replica",
+        who="meera@northwind.test",
+        status="todo",
+        effort=5,
+        tier="internal",
+    ),
+    dict(
+        d="replica",
+        t="Replication lag alerting",
+        who=None,
+        status="todo",
+        effort=3,
+        tier="internal",
+    ),
+    dict(
+        d="auth",
+        t="Federate Keycloak against the client LDAP directory",
+        who="meera@northwind.test",
+        status="in_progress",
+        effort=8,
+        tier="client",
+    ),
+    dict(
+        d="auth",
+        t="Map Keycloak groups onto project roles",
+        who="arjun@northwind.test",
+        status="todo",
+        effort=5,
+        tier="client",
+    ),
+    dict(
+        d="auth",
+        t="Waiting on the client for the LDAP service account",
+        who="priya@northwind.test",
+        status="blocked",
+        effort=2,
+        tier="client",
+    ),
     # Restricted: these two disappear for viewer, vendor and customer.
-    dict(d="console", t="Remove the admin console from the v1 navigation",
-         who="meera@northwind.test", status="done", effort=3, tier="restricted"),
-    dict(d="console", t="Re-plan v1.1 around the deferred console",
-         who="priya@northwind.test", status="in_progress", effort=5, tier="restricted"),
+    dict(
+        d="console",
+        t="Remove the admin console from the v1 navigation",
+        who="meera@northwind.test",
+        status="done",
+        effort=3,
+        tier="restricted",
+    ),
+    dict(
+        d="console",
+        t="Re-plan v1.1 around the deferred console",
+        who="priya@northwind.test",
+        status="in_progress",
+        effort=5,
+        tier="restricted",
+    ),
     # Standalone work, nothing to inherit from.
-    dict(d=None, t="Quarterly dependency upgrade sweep",
-         who="arjun@northwind.test", status="todo", effort=3, tier="internal"),
-    dict(d=None, t="Write the client-facing release note for v1",
-         who=None, status="todo", effort=2, tier="client"),
+    dict(
+        d=None,
+        t="Quarterly dependency upgrade sweep",
+        who="arjun@northwind.test",
+        status="todo",
+        effort=3,
+        tier="internal",
+    ),
+    dict(
+        d=None,
+        t="Write the client-facing release note for v1",
+        who=None,
+        status="todo",
+        effort=2,
+        tier="client",
+    ),
 ]
 
 # A thread that only works because comments carry their own tier: the client
 # asks in public, the team answers in public, and then says the real thing
 # internally. One decision, one thread, two readings.
 TALK: list[dict[str, Any]] = [
-    dict(d="auth", who="ops@northwind.test", kind="question", tier="client",
-         body="Will Keycloak federate against our existing LDAP directory, or does "
-              "this mean a second place for us to manage accounts?"),
-    dict(d="auth", who="arjun@northwind.test", kind="comment", tier="client",
-         reply_to=0,
-         body="It federates. Your directory stays the source of truth and Keycloak "
-              "reads from it — no second set of accounts to keep in step."),
-    dict(d="auth", who="meera@northwind.test", kind="comment", tier="internal",
-         body="Worth checking their LDAP schema before we promise a date on this. "
-              "The last client's was non-standard enough to cost us most of a week."),
-    dict(d="hosting", who="vendor@acme.test", kind="suggestion", tier="client",
-         body="If you are running everything on their hardware anyway, consider "
-              "pinning the base images — we have been bitten by unattended upgrades "
-              "on air-gapped hosts before."),
+    dict(
+        d="auth",
+        who="ops@northwind.test",
+        kind="question",
+        tier="client",
+        body="Will Keycloak federate against our existing LDAP directory, or does "
+        "this mean a second place for us to manage accounts?",
+    ),
+    dict(
+        d="auth",
+        who="arjun@northwind.test",
+        kind="comment",
+        tier="client",
+        reply_to=0,
+        body="It federates. Your directory stays the source of truth and Keycloak "
+        "reads from it — no second set of accounts to keep in step.",
+    ),
+    dict(
+        d="auth",
+        who="meera@northwind.test",
+        kind="comment",
+        tier="internal",
+        body="Worth checking their LDAP schema before we promise a date on this. "
+        "The last client's was non-standard enough to cost us most of a week.",
+    ),
+    dict(
+        d="hosting",
+        who="vendor@acme.test",
+        kind="suggestion",
+        tier="client",
+        body="If you are running everything on their hardware anyway, consider "
+        "pinning the base images — we have been bitten by unattended upgrades "
+        "on air-gapped hosts before.",
+    ),
     # Dev is a viewer, so his question has to hang off a client-tier decision.
     # Writing this against the internal "read replica" decision is the mistake
     # the gate catches: add_comment re-reads the decision through the gate, so
     # you cannot comment your way onto something you cannot see.
-    dict(d="database", who="dev@northwind.test", kind="question", tier="client",
-         body="Does using Postgres for this change anything for people writing "
-              "queries, or is it transparent from the application side?"),
+    dict(
+        d="database",
+        who="dev@northwind.test",
+        kind="question",
+        tier="client",
+        body="Does using Postgres for this change anything for people writing "
+        "queries, or is it transparent from the application side?",
+    ),
     # Asked at client tier on a restricted decision: the server raises it to
     # restricted rather than refusing, and the response says so. The client
     # never sees this because they never see the decision it hangs off.
-    dict(d="console", who="priya@northwind.test", kind="comment", tier="client",
-         body="Keep the v1.1 date out of anything client-facing until the renewal "
-              "conversation has actually happened."),
+    dict(
+        d="console",
+        who="priya@northwind.test",
+        kind="comment",
+        tier="client",
+        body="Keep the v1.1 date out of anything client-facing until the renewal "
+        "conversation has actually happened.",
+    ),
 ]
 
 
@@ -495,9 +649,11 @@ async def add_work_and_discussion(
     """
     created = 0
     for item in WORK:
-        author = people["priya@northwind.test"] if item["tier"] == "restricted" else people[
-            "meera@northwind.test"
-        ]
+        author = (
+            people["priya@northwind.test"]
+            if item["tier"] == "restricted"
+            else people["meera@northwind.test"]
+        )
         async with tenant_tx(pool, author) as conn:
             await create_work_item(
                 conn,

@@ -73,9 +73,7 @@ async def test_a_task_cannot_outlive_its_decisions_visibility(world: World) -> N
         )
 
     async with await as_person(world, "customer") as conn:
-        seen = await read_work_items(
-            conn, tenant_id=world.people["customer"], team_id=world.team
-        )
+        seen = await read_work_items(conn, tenant_id=world.people["customer"], team_id=world.team)
     assert seen is not None
     titles = [i["title"] for i in seen["items"]]
     assert "Remove the admin console nav entry" not in titles
@@ -121,9 +119,7 @@ async def test_a_task_may_be_more_restricted_than_its_decision(world: World) -> 
     assert made["tier_raised_from"] is None
 
     async with await as_person(world, "customer") as conn:
-        seen = await read_work_items(
-            conn, tenant_id=world.people["customer"], team_id=world.team
-        )
+        seen = await read_work_items(conn, tenant_id=world.people["customer"], team_id=world.team)
     assert "Internal follow-up on a public decision" not in [
         i["title"] for i in (seen or {}).get("items", [])
     ]
@@ -140,9 +136,7 @@ async def test_a_standalone_task_obeys_only_its_own_tier(world: World) -> None:
             tier="client",
         )
     async with await as_person(world, "customer") as conn:
-        seen = await read_work_items(
-            conn, tenant_id=world.people["customer"], team_id=world.team
-        )
+        seen = await read_work_items(conn, tenant_id=world.people["customer"], team_id=world.team)
     assert "Quarterly dependency sweep" in [i["title"] for i in (seen or {})["items"]]
 
 
@@ -159,22 +153,31 @@ async def test_progress_is_computed_over_the_visible_set(world: World) -> None:
         tid = world.people["owner"]
         # Visible to everyone, not done.
         await create_work_item(
-            conn, tenant_id=tid, team_id=world.team, title="Public work",
-            decision_id=public, tier="client", effort=5,
+            conn,
+            tenant_id=tid,
+            team_id=world.team,
+            title="Public work",
+            decision_id=public,
+            tier="client",
+            effort=5,
         )
         # Invisible to the customer, done. Including it in their denominator
         # would be a leak; excluding it silently would be a lie.
         await create_work_item(
-            conn, tenant_id=tid, team_id=world.team, title="Secret work",
-            decision_id=secret, tier="restricted", effort=5, status="done",
+            conn,
+            tenant_id=tid,
+            team_id=world.team,
+            title="Secret work",
+            decision_id=secret,
+            tier="restricted",
+            effort=5,
+            status="done",
         )
 
     async with await as_person(world, "owner") as conn:
         boss = await read_work_items(conn, tenant_id=world.people["owner"], team_id=world.team)
     async with await as_person(world, "customer") as conn:
-        client = await read_work_items(
-            conn, tenant_id=world.people["customer"], team_id=world.team
-        )
+        client = await read_work_items(conn, tenant_id=world.people["customer"], team_id=world.team)
     assert boss is not None and client is not None
     assert boss["progress"]["percent_done"] == 50
     assert client["progress"]["percent_done"] == 0
@@ -182,7 +185,7 @@ async def test_progress_is_computed_over_the_visible_set(world: World) -> None:
 
 
 async def test_per_person_breakdown_needs_an_internal_ceiling(world: World) -> None:
-    """"Meera has eight open tasks" is a fact about a person, not a project."""
+    """ "Meera has eight open tasks" is a fact about a person, not a project."""
     async with await as_person(world, "owner") as conn:
         await create_work_item(
             conn,
@@ -193,12 +196,15 @@ async def test_per_person_breakdown_needs_an_internal_ceiling(world: World) -> N
             tier="client",
         )
 
-    for who, expected in (("owner", True), ("member", True), ("customer", False),
-                          ("vendor", False), ("viewer", False)):
+    for who, expected in (
+        ("owner", True),
+        ("member", True),
+        ("customer", False),
+        ("vendor", False),
+        ("viewer", False),
+    ):
         async with await as_person(world, who) as conn:
-            seen = await read_work_items(
-                conn, tenant_id=world.people[who], team_id=world.team
-            )
+            seen = await read_work_items(conn, tenant_id=world.people[who], team_id=world.team)
         assert seen is not None, who
         assert seen["per_person_visible"] is expected, who
         if not expected:
@@ -227,12 +233,19 @@ async def test_moving_an_item_out_of_done_clears_its_completion_time(world: Worl
     tid = world.people["owner"]
     async with await as_person(world, "owner") as conn:
         made = await create_work_item(
-            conn, tenant_id=tid, team_id=world.team, title="Reopen me",
-            tier="internal", status="done",
+            conn,
+            tenant_id=tid,
+            team_id=world.team,
+            title="Reopen me",
+            tier="internal",
+            status="done",
         )
         await update_work_item(
-            conn, tenant_id=tid, team_id=world.team,
-            item_id=UUID(made["id"]), status="in_progress",
+            conn,
+            tenant_id=tid,
+            team_id=world.team,
+            item_id=UUID(made["id"]),
+            status="in_progress",
         )
         seen = await read_work_items(conn, tenant_id=tid, team_id=world.team)
     item = next(i for i in (seen or {})["items"] if i["id"] == made["id"])
@@ -253,18 +266,30 @@ async def test_one_thread_two_readings(world: World) -> None:
     public = await signed(world, tier="client")
     async with await as_person(world, "customer") as conn:
         question = await add_comment(
-            conn, tenant_id=world.people["customer"], team_id=world.team,
-            decision_id=public, body="Why this option?", tier="client", kind="question",
+            conn,
+            tenant_id=world.people["customer"],
+            team_id=world.team,
+            decision_id=public,
+            body="Why this option?",
+            tier="client",
+            kind="question",
         )
     async with await as_person(world, "admin") as conn:
         tid = world.people["admin"]
         await add_comment(
-            conn, tenant_id=tid, team_id=world.team, decision_id=public,
+            conn,
+            tenant_id=tid,
+            team_id=world.team,
+            decision_id=public,
             body="It is the only one that meets the hosting constraint.",
-            tier="client", parent_id=UUID(question["id"]),
+            tier="client",
+            parent_id=UUID(question["id"]),
         )
         await add_comment(
-            conn, tenant_id=tid, team_id=world.team, decision_id=public,
+            conn,
+            tenant_id=tid,
+            team_id=world.team,
+            decision_id=public,
             body="Also it is the only one we have anyone left who can operate.",
             tier="internal",
         )
@@ -286,8 +311,12 @@ async def test_a_comment_cannot_be_less_restricted_than_its_decision(world: Worl
     secret = await signed(world, tier="restricted")
     async with await as_person(world, "owner") as conn:
         made = await add_comment(
-            conn, tenant_id=world.people["owner"], team_id=world.team,
-            decision_id=secret, body="Keep the date quiet.", tier="client",
+            conn,
+            tenant_id=world.people["owner"],
+            team_id=world.team,
+            decision_id=secret,
+            body="Keep the date quiet.",
+            tier="client",
         )
     assert made["tier"] == "restricted"
     assert made["tier_raised_from"] == "client"
@@ -299,12 +328,20 @@ async def test_a_reply_cannot_be_less_restricted_than_its_parent(world: World) -
     async with await as_person(world, "admin") as conn:
         tid = world.people["admin"]
         parent = await add_comment(
-            conn, tenant_id=tid, team_id=world.team, decision_id=public,
-            body="Internal concern about this one.", tier="internal",
+            conn,
+            tenant_id=tid,
+            team_id=world.team,
+            decision_id=public,
+            body="Internal concern about this one.",
+            tier="internal",
         )
         reply = await add_comment(
-            conn, tenant_id=tid, team_id=world.team, decision_id=public,
-            body="Agreed, and here is why.", tier="client",
+            conn,
+            tenant_id=tid,
+            team_id=world.team,
+            decision_id=public,
+            body="Agreed, and here is why.",
+            tier="client",
             parent_id=UUID(parent["id"]),
         )
     assert reply["tier"] == "internal"
@@ -319,16 +356,24 @@ async def test_you_cannot_comment_your_way_onto_a_decision_you_cannot_see(
     async with await as_person(world, "customer") as conn:
         with pytest.raises(NotFoundError):
             await add_comment(
-                conn, tenant_id=world.people["customer"], team_id=world.team,
-                decision_id=secret, body="What is this?", tier="client",
+                conn,
+                tenant_id=world.people["customer"],
+                team_id=world.team,
+                decision_id=secret,
+                body="What is this?",
+                tier="client",
             )
     # Same error for an id that is simply not there, so the two are
     # indistinguishable from outside.
     async with await as_person(world, "customer") as conn:
         with pytest.raises(NotFoundError):
             await add_comment(
-                conn, tenant_id=world.people["customer"], team_id=world.team,
-                decision_id=uuid4(), body="What is this?", tier="client",
+                conn,
+                tenant_id=world.people["customer"],
+                team_id=world.team,
+                decision_id=uuid4(),
+                body="What is this?",
+                tier="client",
             )
 
 
@@ -339,12 +384,20 @@ async def test_the_project_feed_obeys_the_same_two_filters(world: World) -> None
     async with await as_person(world, "admin") as conn:
         tid = world.people["admin"]
         await add_comment(
-            conn, tenant_id=tid, team_id=world.team, decision_id=public,
-            body="Visible to the client.", tier="client",
+            conn,
+            tenant_id=tid,
+            team_id=world.team,
+            decision_id=public,
+            body="Visible to the client.",
+            tier="client",
         )
         await add_comment(
-            conn, tenant_id=tid, team_id=world.team, decision_id=secret,
-            body="About the decision they cannot see.", tier="restricted",
+            conn,
+            tenant_id=tid,
+            team_id=world.team,
+            decision_id=secret,
+            body="About the decision they cannot see.",
+            tier="restricted",
         )
 
     async with await as_person(world, "customer") as conn:
@@ -363,8 +416,12 @@ async def test_a_comment_cannot_be_edited_or_deleted(world: World) -> None:
     public = await signed(world, tier="client")
     async with await as_person(world, "admin") as conn:
         made = await add_comment(
-            conn, tenant_id=world.people["admin"], team_id=world.team,
-            decision_id=public, body="Said once.", tier="client",
+            conn,
+            tenant_id=world.people["admin"],
+            team_id=world.team,
+            decision_id=public,
+            body="Said once.",
+            tier="client",
         )
     # One transaction each: the first refusal aborts its transaction, and a
     # second statement on an aborted transaction fails for that reason

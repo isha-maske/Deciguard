@@ -80,8 +80,7 @@ def upgrade() -> None:
     )
     op.execute(
         sa.text(
-            "CREATE INDEX decision_memories_memory_idx "
-            "ON decision_memories (team_id, memory_id)"
+            "CREATE INDEX decision_memories_memory_idx " "ON decision_memories (team_id, memory_id)"
         )
     )
 

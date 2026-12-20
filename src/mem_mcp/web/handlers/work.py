@@ -107,9 +107,7 @@ def make_work_router(*, pool: asyncpg.Pool, deps: ToolDeps) -> APIRouter:
         try:
             out = await DecisionCommentsTool()(
                 ctx,
-                DecisionCommentsInput(
-                    team_id=team_id, decision_id=decision_id, limit=limit
-                ),
+                DecisionCommentsInput(team_id=team_id, decision_id=decision_id, limit=limit),
             )
         except JsonRpcError as exc:
             raise _http_from_jsonrpc(exc) from exc

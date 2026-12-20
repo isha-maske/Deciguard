@@ -22,8 +22,16 @@ SRC = Path(__file__).resolve().parents[2] / "src" / "mem_mcp"
 @pytest.mark.parametrize(
     "value,expected",
     [
-        ("1", True), ("true", True), ("TRUE", True), ("yes", True), ("on", True),
-        ("0", False), ("false", False), ("", False), ("maybe", False), ("  ", False),
+        ("1", True),
+        ("true", True),
+        ("TRUE", True),
+        ("yes", True),
+        ("on", True),
+        ("0", False),
+        ("false", False),
+        ("", False),
+        ("maybe", False),
+        ("  ", False),
     ],
 )
 def test_the_flag_is_opt_in_and_nothing_else_opens_it(
